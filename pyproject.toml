@@ -1,0 +1,23 @@
+[project]
+name = "clientes"
+version = "0.1.0"
+description = "Study of ML about a synthetic churn dataset"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "analisisestadistico",
+    "cleanutils",
+    "ipykernel>=7.3.0",
+    "jupyterlab>=4.6.3",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.3",
+    "openpyxl>=3.1.5",
+    "pandas>=3.0.5",
+    "pyarrow>=26.0.0",
+    "scikit-learn>=1.9.1",
+    "seaborn>=0.13.2",
+]
+
+[tool.uv.sources]
+analisisestadistico = { path = "../AnalisisEstadistico", editable = true }
+cleanutils = { git = "https://github.com/JessRory/UtilidadesDeLimpieza.git" }
