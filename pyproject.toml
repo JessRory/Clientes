@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "analisisestadistico",
+    "category-encoders",
     "cleanutils",
     "ipykernel>=7.3.0",
     "jupyterlab>=4.6.3",
