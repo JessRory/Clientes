@@ -1,0 +1,5 @@
+{
+  "umbral": 0.5,
+  "f1_cv": 0.6329,
+  "justificacion": "Meseta plana [0.498, 0.597] + criterio de coste (LOG 30/11/2026)"
+}

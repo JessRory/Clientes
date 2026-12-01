@@ -324,7 +324,7 @@ CORRELACIONES — PASO 2.4 (desambiguación condicional):
    un filtro vacío produce tablas vacías, no errores (visible vía
    crosstab vacía). Hábito: unique() antes de cualquier literal.
 
-PLAN PARA MODELADO (acordado, a desarrollar):
+PLAN PARA MODELADO (a desarrollar):
 
    1. Protocolo de evaluación ANTES de cualquier modelo:
       - Métricas: F1/Recall orientados al FN (costo del error del LOG
@@ -1028,14 +1028,81 @@ mejor_f1 = f1s[mejor_i]        # el VALOR del máximo
   experimento, no de falsedad de la hipótesis. Verificar procedencia antes
   de reescribir la teoría.
 
-### SIGUIENTE (paso 9 y 10)
+ ### 7. NUEVA REGLA OPERATIVA — PERSISTENCIA DE HITOS (nacida del incidente)
+Regla: todo hito confirmado (ganador del censo, modelo afinado del grid, umbral elegido, array de probabilidades canónico) se persiste EN EL MOMENTO de su confirmación, no al final del proyecto.
+Herramientas: joblib.dump para pipelines/modelos; np.save para arrays. Cada artefacto con su sanity check de carga (cargar y verificar contra la cifra registrada del hito).
+Práctica inmediata: crear directorio modelos/ en el proyecto y guardar ahí el modelo final confirmado + y_proba_cv canónico.
+Proyección futura: par de funciones guarda_hito()/carga_hito() con verificación integrada, candidatas a la clase de ayuda post-proyecto.
 
-- Decidir el umbral final dentro de la banda (0.5 vs 0.55 vs centro) según
-  el marco de coste ya documentado.
-- Paso 9: marcar el operating point nuevo sobre LAS MISMAS curvas del paso 7
-  (regenerar curvas con el array canónico si hace falta) y comparar tabla de
-  métricas + matriz de confusión: 0.5 vs umbral elegido.
+### 8 (CIERRE): UMBRAL FINAL 0.5 + REPRODUCCIÓN + PERSISTENCIA
+
+# LOG 30/11/2026
+
+Banda de meseta F1: [0.498, 0.597], centro ≈0.55.
+
+DECISIÓN: se mantiene el umbral 0.5.
+
+Justificación: 
+
+- La meseta es plana, no hay señal estadística que prefiera 0.55 (+0.0009 de F1, dentro del ruido de CV).
+- Criterio de coste: bajar el umbral compra ~15 TP adicionales por punto de recall a cambio de ~26 FP por punto--> La relación de intercambio no compensada para este negocio (FN más caro, pero FP pesa).
+
+Registro: es una decisión de coste sobre una meseta estadísticamente plana, no una omisión de optimización.
+
+- Punto operativo sobre las curvas:
+
+Curvas PR/ROC out-of-fold regeneradas desde y_proba_cv canónico, con punto operativo (umbral 0.5) proyectado sobre ambas curvas vía argmin(|umbrales - umbral|).
+Lectura PR: punto en recall ≈0.80 / precision ≈0.52, muy por encima del azar (prevalencia 0.266). Lectura ROC: TPR ≈0.80 / FPR ≈0.25.
+Matriz de confusión out-of-fold en 0.5 (coincide con la del concurso de modelos, canon confirmado): TP 1200 / FN 295 / FP 1097 / TN 3031.
+Persistencia (regla LOG §7)
+modelos/pipe_v0.joblib: pipeline completa (colapso → V0 passthrough → preprocesamiento → LogisticRegression(C=1, class_weight='balanced', max_iter=1500)), entrenada con todo X_train.
+modelos/umbral.json: {"umbral": 0.5, "justificacion": "meseta plana + criterio de coste", "f1_cv": 0.6329}.
+modelos/y_proba_cv.npy: probabilidades out-of-fold canónicas.
+Sanity check de carga incluido (cargar joblib + predecir + comprobar formas).
+Celda de carga al inicio del notebook como arranque estándar de jornadas.
+Estado.
+
+PASO 8: CERRADO. Siguiente: paso 9 (reevaluación en 0.5: informe del operating point — métricas + matriz + coste por FP), luego paso 10 (test UNA sola vez).
+
+### SIGUIENTE (paso 9 y 10):
 - Guardar y_proba_cv canónico con np.save (procedencia fija).
 - Paso 10: test UNA sola vez (regla dura). Después: joblib + LOG final +
   commit/GitHub.
+
+Fecha: 01/12/2026
+
+### 9: Reevaluación con el umbral
+Umbral final: 0.5, mantenido por decisión de coste sobre banda de meseta plana ([0.498, 0.597], F1 en 0.55 = 0.6319 < 0.6329 en 0.5; ganancia no representativa y relación TP/FP desfavorable: ~15 TP ganados por ~26 FP pagados por punto de umbral).
+Informe del operating point generado en paso 8: métricas canónicas CV (recall 0.8027, precision 0.5224, F1 0.6329) y matriz out-of-fold (TP 1200 / FN 295 / FP 1097 / TN 3031).
+Curvas PR/ROC regeneradas desde y_proba_cv canónico con punto operativo proyectado (argmin(|umbrales - umbral|)).
+Decisión documentada como razonada por coste empresarial de campañas inútiles, no por omisión de optimización.
+
+### Paso 10: Evaluación final en test — UNA SOLA VEZ (regla dura cumplida)
+Fabricación del modelo final (corrección de orden respecto al plan):
+
+fit(X_train, y_train) — entrenamiento final con todo el train (los clones de CV no entrenan la variable original; incidente documentado: dump ejecutado antes del fit → re-dump tras el fit completo, sanity check repetido).
+Persistencia: Modelos/pipe_v0.joblib (pipeline completa: colapso → V0 passthrough → preprocesamiento → LogisticRegression(C=1, class_weight='balanced', max_iter=1500)), Modelos/umbral.json (umbral 0.5 + F1 CV + justificación), Modelos/y_proba_cv.npy (probabilidades out-of-fold canónicas).
+Sanity check de carga en variable nueva: predice ✓, estructura íntegra ✓, canon de hiperparámetros ✓.
+Celda única del test (autosuficiente: carga modelo + parquets + JSON, asertos de longitud y tipo, firma de prevalencia 0.2658, predict_proba → binarización a 0.5 → métricas → matriz). Ejecutada UNA vez. Resultado oficial:
+
+Métricas en test:
+
+F1: 0.6098
+Recall: 0.8021
+Precision: 0.4918
+Accuracy: 0.7271
+Matriz de confusión: TP 300 / FN 74 / FP 310 / TN 723
+Comparación CV vs test:
+
+Recall: 0.8027 → 0.8021 (clavado, −0.0006)
+Precision: 0.5224 → 0.4918 (−0.031)
+F1: 0.6329 → 0.6098 (−0.023)
+Interpretación: recall idéntico indica que el ordenamiento por riesgo generaliza; la caída moderada de precision es comportamiento típico del fit final, dentro de la variabilidad de folds del censo. Sin desplomes: sin señales de overfitting del tuning, leakage ni corrupción de procedencia.
+
+Notas de rigor:
+
+El "PR-AUC" (0.448) de calcula_metricas computado sobre predicciones binarias no es un PR-AUC comparable; documentado para no inducir a error en futuras lecturas.
+El test no abre negociaciones: ninguna decisión posterior se basa en reoptimizar sobre test.
+Cierre del proyecto
+Flujo completo ejecutado con procedencia verificable: EDA (01/11) → auditoría → correlaciones/MI → baseline naïve → concurso de modelos (logística ganadora) → GridSearchCV (V0 por parsimonia ante empate) → umbral (0.5, meseta plana + coste) → test único. Pendientes de repo: corregir comentario obsoleto # con 0.31 (celda [112]), decide .gitignore para Modelos/ (binarios joblib/npy), commit y push.
 
